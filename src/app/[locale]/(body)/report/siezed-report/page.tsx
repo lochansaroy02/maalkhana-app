@@ -7,8 +7,8 @@ import { useDistrictStore } from '@/store/districtStore';
 import { useSearchStore } from '@/store/searchStore';
 import { useSeizedVehicleStore } from '@/store/siezed-vehical/seizeStore';
 import { useOpenStore } from '@/store/store';
-import { matchesActivity, matchesSearch, matchesYearRange, rowYear } from '@/utils/reportFilters';
-import { Activity, Car, FolderOpen } from 'lucide-react';
+import { listParam, matchesActivity, matchesHolding, matchesSearch, matchesYearRange, rowYear } from '@/utils/reportFilters';
+import { Activity, Car, FolderOpen, PackageCheck } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useMemo, useState } from 'react';
@@ -17,6 +17,8 @@ type SeizedVehicleEntry = Record<string, any>;
 
 // Columns per activity. Vehicles are only released or auctioned (no movement / destroy).
 const VEHICLE_ACTIVITIES = ["release", "nilami"] as const;
+// "Show only" options for vehicles (wine / cash / yellow items are Malkhana-only).
+const VEHICLE_HOLDINGS = ["current"] as const;
 
 const HEADER_CONFIG: Record<string, string[]> = {
     release: ["FIR No", "Sr No", "Case Property", "Court Name", "Court No", "Receiver Name"],
@@ -41,19 +43,20 @@ const Page = () => {
     const [keyword, setKeyword] = useState("");
     const onSearch = useCallback((q: string) => setKeyword(q), []);
     const [activities, setActivities] = useState<string[]>([]);
+    const [holdings, setHoldings] = useState<string[]>([]);
     const [caseProperties, setCaseProperties] = useState<string[]>([]);
     const [vehicleTypes, setVehicleTypes] = useState<string[]>([]);
     const [years, setYears] = useState({ from: "", to: "" });
 
     const searchParams = useSearchParams();
 
-    // ?reportType=movement etc. (dashboard cards link here)
+    // ?reportType=release / ?holding=current (dashboard cards link here).
+    // Missing params reset that filter so an older selection doesn't linger.
     useEffect(() => {
-        const urlReportType = searchParams.get('reportType');
-        if (urlReportType) {
-            setReportType(urlReportType);
-            setActivities(urlReportType !== 'all' && (VEHICLE_ACTIVITIES as readonly string[]).includes(urlReportType) ? [urlReportType] : []);
-        }
+        const urlActivities = listParam(searchParams.get('reportType'), VEHICLE_ACTIVITIES);
+        setActivities(urlActivities);
+        setReportType(urlActivities.length === 1 ? urlActivities[0] : 'all');
+        setHoldings(listParam(searchParams.get('holding'), VEHICLE_HOLDINGS));
     }, [searchParams, setReportType]);
 
     useEffect(() => {
@@ -73,6 +76,7 @@ const Page = () => {
         const lc = (v: unknown) => String(v ?? "").trim().toLowerCase();
         const data = source.filter((v) =>
             (activities.length === 0 || activities.some((a) => matchesActivity(v, a))) &&
+            (holdings.length === 0 || holdings.some((h) => matchesHolding(v, h))) &&
             (caseProperties.length === 0 || caseProperties.includes(lc(v.caseProperty))) &&
             (vehicleTypes.length === 0 || vehicleTypes.includes(lc(v.vehicleType))) &&
             matchesYearRange(v, years.from, years.to, "gdDate") &&
@@ -80,7 +84,7 @@ const Page = () => {
         );
         const headerKey = activities.length === 1 ? activities[0] : reportType && reportType !== 'all' && activities.length === 0 ? reportType : 'all';
         return { data, headers: HEADER_CONFIG[headerKey] || HEADER_CONFIG.all };
-    }, [source, activities, caseProperties, vehicleTypes, years, keyword, reportType]);
+    }, [source, activities, holdings, caseProperties, vehicleTypes, years, keyword, reportType]);
 
     // Filter options are built from the data itself, with counts.
     const distinct = (field: string) => {
@@ -96,6 +100,11 @@ const Page = () => {
     };
 
     const filters: FilterDef[] = [
+        {
+            key: "holding", label: t("filters.holding"), icon: <PackageCheck size={15} />,
+            options: VEHICLE_HOLDINGS.map((k) => ({ value: k, label: t(`holding.${k}`), count: source.filter((v) => matchesHolding(v, k)).length })),
+            selected: holdings, onChange: setHoldings,
+        },
         {
             key: "activity", label: t("filters.type"), icon: <Activity size={15} />,
             options: VEHICLE_ACTIVITIES.map((k) => ({ value: k, label: t(`activities.${k}`), count: source.filter((v) => matchesActivity(v, k)).length })),

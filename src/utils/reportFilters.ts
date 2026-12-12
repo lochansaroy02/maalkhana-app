@@ -87,3 +87,30 @@ export const matchesYearRange = (row: Row, from?: string, to?: string, dateField
     if (to && y > Number(to)) return false;
     return true;
 };
+
+/**
+ * "Show only" filter used by the dashboard cards:
+ * current   – still held (not released, destroyed or auctioned), matching the dashboard count
+ * wine/cash/yellowItem – entries that carry that item (value > 0)
+ */
+export const HOLDING_KEYS = ["current", "wine", "cash", "yellowItem"] as const;
+
+export const matchesHolding = (row: Row, key: string) => {
+    const status = norm(row.status);
+    switch (key) {
+        case "current":
+            return !(row.isRelease === true || row.isDestroy === true || status === "destroy" || row.isNilami === true);
+        case "wine":
+            return Number(row.wine) > 0;
+        case "cash":
+            return Number(row.cash) > 0;
+        case "yellowItem":
+            return Number(row.yellowItemPrice) > 0;
+        default:
+            return true;
+    }
+};
+
+/** Comma-separated URL param → values that are in the allowed list. */
+export const listParam = (value: string | null, allowed: readonly string[]) =>
+    (value ?? "").split(",").map((v) => v.trim()).filter((v) => allowed.includes(v));

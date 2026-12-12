@@ -531,6 +531,7 @@
             "status": "Status",
             "type": "Activity",
             "caseProperty": "Case property",
+            "holding": "Show only",
             "vehicleType": "Vehicle type",
             "year": "Year",
             "yearFrom": "From",
@@ -561,6 +562,12 @@
             "auctioned": "Auctioned",
             "onCourt": "On court",
             "other": "Other"
+        },
+        "holding": {
+            "current": "Currently in Malkhana",
+            "wine": "Has wine",
+            "cash": "Has cash",
+            "yellowItem": "Has yellow items"
         },
         "activities": {
             "movement": "Movement",

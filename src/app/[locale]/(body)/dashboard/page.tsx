@@ -81,18 +81,18 @@ const Page = () => {
     const actualVehicles = (vehicleData?.total || 0) - (vehicleData?.release || 0) - (vehicleData?.destroy || 0) - (vehicleData?.nilami || 0);
 
     const malkhanaItems = [
-        { title: tu("currentMalkhana"), icon: <PackageOpen size={36} />, bgColour: "bg-red-600", value: actualMalkhana < 0 ? 0 : actualMalkhana, url: "/report/entry-report" },
+        { title: tu("currentMalkhana"), icon: <PackageOpen size={36} />, bgColour: "bg-red-600", value: actualMalkhana < 0 ? 0 : actualMalkhana, url: "/report/entry-report?holding=current" },
         { title: tu("malkhanaMovement"), icon: <User size={36} />, bgColour: "bg-orange-500", value: malkhanaData?.movement || 0, url: "/report/entry-report?reportType=movement" },
         { title: tu("malkhanaRelease"), icon: <RotateCcw size={36} />, bgColour: "bg-green-600", value: malkhanaData?.release || 0, url: "/report/entry-report?reportType=release" },
         { title: tu("malkhanaDestroyed"), icon: <Shredder size={36} />, bgColour: "bg-pink-600", value: malkhanaData?.destroy || 0, url: "/report/entry-report?reportType=destroy" },
-        { title: t("totalWine"), icon: <Wine size={36} />, bgColour: "bg-fuchsia-700", value: `${data?.breakdown?.wine?.total || 0} ${t("unitLtr")}`, url: "/report/entry-report" },
-        { title: t("totalCash"), icon: <Banknote size={36} />, bgColour: "bg-teal-700", value: `₹${(data?.breakdown?.seizedVehicle?.totalCash || 0).toLocaleString('en-IN')}`, url: "/report/entry-report" },
-        { title: t("totalYellowItem"), icon: <Coins size={36} />, bgColour: "bg-yellow-600", value: `₹${(data?.breakdown?.seizedVehicle?.totalYellowItems || 0).toLocaleString('en-IN')}`, url: "/report/entry-report" },
+        { title: t("totalWine"), icon: <Wine size={36} />, bgColour: "bg-fuchsia-700", value: `${data?.breakdown?.wine?.total || 0} ${t("unitLtr")}`, url: "/report/entry-report?holding=wine" },
+        { title: t("totalCash"), icon: <Banknote size={36} />, bgColour: "bg-teal-700", value: `₹${(data?.breakdown?.totalCash || 0).toLocaleString('en-IN')}`, url: "/report/entry-report?holding=cash" },
+        { title: t("totalYellowItem"), icon: <Coins size={36} />, bgColour: "bg-yellow-600", value: `₹${(data?.breakdown?.totalYellowItems || 0).toLocaleString('en-IN')}`, url: "/report/entry-report?holding=yellowItem" },
         { title: tu("returnedItems"), icon: <ArrowDownNarrowWide size={36} />, bgColour: "bg-slate-600", value: malkhanaData?.returned || 0, url: "/report/entry-report?reportType=return" },
     ];
 
     const vehicleItems = [
-        { title: tu("currentVehicles"), icon: <Car size={36} />, bgColour: "bg-blue-600", value: actualVehicles < 0 ? 0 : actualVehicles, url: "/report/siezed-report" },
+        { title: tu("currentVehicles"), icon: <Car size={36} />, bgColour: "bg-blue-600", value: actualVehicles < 0 ? 0 : actualVehicles, url: "/report/siezed-report?holding=current" },
         { title: tu("vehicleRelease"), icon: <RotateCcw size={36} />, bgColour: "bg-emerald-600", value: vehicleData?.release || 0, url: "/report/siezed-report?reportType=release" },
         { title: tu("vehicleNilami"), icon: <Gavel size={36} />, bgColour: "bg-purple-600", value: vehicleData?.nilami || 0, url: "/report/siezed-report?reportType=nilami" },
     ];

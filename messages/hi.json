@@ -531,6 +531,7 @@
             "status": "स्थिति",
             "type": "गतिविधि",
             "caseProperty": "केस संपत्ति",
+            "holding": "केवल दिखाएँ",
             "vehicleType": "वाहन का प्रकार",
             "year": "वर्ष",
             "yearFrom": "से",
@@ -561,6 +562,12 @@
             "auctioned": "नीलाम",
             "onCourt": "न्यायालय में",
             "other": "अन्य"
+        },
+        "holding": {
+            "current": "वर्तमान में मालखाने में",
+            "wine": "शराब वाली",
+            "cash": "नकदी वाली",
+            "yellowItem": "पीली वस्तु वाली"
         },
         "activities": {
             "movement": "मूवमेंट",

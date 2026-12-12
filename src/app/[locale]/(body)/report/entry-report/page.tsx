@@ -10,8 +10,8 @@ import { useMaalkhanaStore } from "@/store/malkhana/maalkhanaEntryStore";
 import { useSearchStore } from "@/store/searchStore";
 import { useOpenStore } from "@/store/store";
 import { ENTRY_TYPE_CATEGORIES, categoryForEntryType } from "@/utils/maalCategories";
-import { ACTIVITY_KEYS, STATUS_KEYS, matchesActivity, matchesEntryType, matchesSearch, matchesStatus, matchesYearRange } from "@/utils/reportFilters";
-import { Activity, CircleDot, Layers } from "lucide-react";
+import { ACTIVITY_KEYS, HOLDING_KEYS, STATUS_KEYS, listParam, matchesActivity, matchesEntryType, matchesHolding, matchesSearch, matchesStatus, matchesYearRange } from "@/utils/reportFilters";
+import { Activity, CircleDot, Layers, PackageCheck } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useMemo, useState } from "react";
@@ -60,6 +60,7 @@ const Page = () => {
     const [selectedEntryTypes, setSelectedEntryTypes] = useState<string[]>([]);
     const [selectedStatuses, setSelectedStatuses] = useState<string[]>([]);
     const [selectedReportTypes, setSelectedReportTypes] = useState<string[]>([]);
+    const [selectedHoldings, setSelectedHoldings] = useState<string[]>([]);
 
     const searchParams = useSearchParams();
     const [keyword, setKeyword] = useState<string>('');
@@ -67,14 +68,16 @@ const Page = () => {
     const t = useTranslations("reports");
     const tType = useTranslations("entry.malkhanaEntryForm.entryType.options");
 
+    // Filters from the URL (dashboard cards link here), e.g.
+    // ?reportType=release, ?holding=current, ?entryType=wine, ?status=released.
+    // Missing params reset that filter so an older selection doesn't linger.
     useEffect(() => {
-        const urlReportType = searchParams.get('reportType');
-        if (urlReportType) {
-            setReportType(urlReportType);
-            if (urlReportType !== 'all') {
-                setSelectedReportTypes([urlReportType]);
-            }
-        }
+        const activities = listParam(searchParams.get('reportType'), ACTIVITY_KEYS);
+        setSelectedReportTypes(activities);
+        setReportType(activities.length === 1 ? activities[0] : 'all');
+        setSelectedHoldings(listParam(searchParams.get('holding'), HOLDING_KEYS));
+        setSelectedEntryTypes(listParam(searchParams.get('entryType'), ENTRY_TYPE_CATEGORIES));
+        setSelectedStatuses(listParam(searchParams.get('status'), STATUS_KEYS));
     }, [searchParams, setReportType]);
 
     useEffect(() => {
@@ -98,6 +101,7 @@ const Page = () => {
 
         const filteredData = sourceEntries.filter((entry: MaalkhanaEntry) =>
             (selectedReportTypes.length === 0 || selectedReportTypes.some(type => matchesActivity(entry, type))) &&
+            (selectedHoldings.length === 0 || selectedHoldings.some(h => matchesHolding(entry, h))) &&
             matchesYearRange(entry, year?.from, year?.to) &&
             (selectedEntryTypes.length === 0 || selectedEntryTypes.some(type => matchesEntryType(entry, type))) &&
             (selectedStatuses.length === 0 || selectedStatuses.some(status => matchesStatus(entry, status))) &&
@@ -131,11 +135,16 @@ const Page = () => {
         if (statusColumns.length) headers = [...new Set([...headers, ...statusColumns])];
 
         return { data: filteredData, headers, total: sourceEntries.length, source: sourceEntries as MaalkhanaEntry[] };
-    }, [entries, year, searchData, selectedEntryTypes, selectedStatuses, keyword, selectedReportTypes, reportType]);
+    }, [entries, year, searchData, selectedEntryTypes, selectedStatuses, keyword, selectedReportTypes, selectedHoldings, reportType]);
 
     // Option counts come from all records, so users can see what each filter holds.
     const countBy = (pred: (e: MaalkhanaEntry) => boolean) => reportContent.source.filter(pred).length;
     const filters: FilterDef[] = [
+        {
+            key: "holding", label: t("filters.holding"), icon: <PackageCheck size={15} />,
+            options: HOLDING_KEYS.map(k => ({ value: k, label: t(`holding.${k}`), count: countBy(e => matchesHolding(e, k)) })),
+            selected: selectedHoldings, onChange: setSelectedHoldings,
+        },
         {
             key: "entryType", label: t("filters.entryType"), icon: <Layers size={15} />,
             options: ENTRY_TYPE_CATEGORIES.map(k => ({ value: k, label: tType(k), count: countBy(e => categoryForEntryType(e.entryType) === k) })),
