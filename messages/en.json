@@ -493,12 +493,10 @@
     "backup": {
         "title": "Backup data",
         "close": "Close",
-        "sendTo": "Backup will be sent to",
-        "sendToHint": "Backups are always sent to the email of the logged-in account.",
         "entries": "Malkhana entries",
         "vehicles": "Seized vehicles",
         "scope": "Data of: {name}",
-        "filesLegend": "Files to attach",
+        "filesLegend": "Files to download",
         "bak": {
             "title": ".bak — Full backup",
             "text": "Compressed copy of every record, kept for restoring data."
@@ -507,16 +505,15 @@
             "title": ".csv — Spreadsheet",
             "text": "Malkhana entries and seized vehicles as CSV files that open in Excel."
         },
+        "download": "Download backup",
         "pickOne": "Choose at least one file type.",
-        "send": "Send backup",
-        "sending": "Creating & sending…",
+        "sending": "Preparing backup…",
         "retry": "Try again",
         "cancel": "Cancel",
-        "failed": "Backup could not be sent",
+        "failed": "Backup could not be created",
         "summaryFailed": "Could not load backup details. Please try again.",
-        "sentTitle": "Backup sent",
-        "sentTo": "The backup was emailed to {email}.",
-        "checkSpam": "If you don't see it within a few minutes, check the Spam folder.",
+        "savedTitle": "Backup downloaded",
+        "savedHint": "Saved to your browser's Downloads folder. Several files come together in one .zip.",
         "done": "Done"
     },
     "reports": {

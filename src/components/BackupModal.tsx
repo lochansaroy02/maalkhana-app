@@ -1,7 +1,7 @@
 "use client";
 
 import { BackupResult, BackupSummary, useBackupStore } from "@/store/backupStore";
-import { AlertCircle, CheckCircle2, DatabaseBackup, FileArchive, FileSpreadsheet, Loader2, Mail, X } from "lucide-react";
+import { AlertCircle, CheckCircle2, DatabaseBackup, Download, FileArchive, FileSpreadsheet, Loader2, X } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
@@ -11,14 +11,14 @@ type Format = "bak" | "csv";
 const fmtSize = (n: number) => (n > 1024 * 1024 ? `${(n / 1024 / 1024).toFixed(1)} MB` : `${Math.max(1, Math.round(n / 1024))} KB`);
 
 /**
- * Backup dialog: shows where the backup goes (the logged-in account's own
- * email), what it contains, and lets the user pick .bak and/or .csv files.
+ * Backup dialog: shows what the backup contains, lets the user pick .bak
+ * and/or .csv files, and downloads them (several files come as one .zip).
  */
 const BackupModal = ({ userId, role, onClose }: { userId: string; role: string; onClose: () => void }) => {
     const t = useTranslations("backup");
     const locale = useLocale();
     const nf = new Intl.NumberFormat(locale === "hi" ? "hi-IN" : "en-IN");
-    const { getSummary, sendBackup } = useBackupStore();
+    const { getSummary, downloadBackup } = useBackupStore();
 
     const [summary, setSummary] = useState<BackupSummary | null>(null);
     const [summaryError, setSummaryError] = useState(false);
@@ -51,7 +51,7 @@ const BackupModal = ({ userId, role, onClose }: { userId: string; role: string; 
         if (sending || formats.length === 0) return;
         setSending(true);
         setResult(null);
-        setResult(await sendBackup(userId, role, formats));
+        setResult(await downloadBackup(userId, role, formats));
         setSending(false);
     };
 
@@ -84,35 +84,20 @@ const BackupModal = ({ userId, role, onClose }: { userId: string; role: string; 
                     /* Success */
                     <div className="flex flex-col items-center gap-3 px-6 py-8 text-center">
                         <CheckCircle2 size={48} className="text-green-400" />
-                        <p className="text-lg font-semibold text-cream">{t("sentTitle")}</p>
-                        <p className="text-sm">{t("sentTo", { email: result?.data?.email || summary?.email || "" })}</p>
-                        {!!result?.data?.files?.length && (
-                            <ul className="w-full space-y-1 rounded-lg border border-white/20 bg-white/5 p-3 text-left text-sm">
-                                {result.data.files.map((f) => (
-                                    <li key={f.name} className="flex justify-between gap-3">
-                                        <span className="truncate">{f.name}</span>
-                                        <span className="shrink-0 text-blue-100/60">{fmtSize(f.size)}</span>
-                                    </li>
-                                ))}
-                            </ul>
+                        <p className="text-lg font-semibold text-cream">{t("savedTitle")}</p>
+                        {result?.data && (
+                            <p className="flex w-full justify-between gap-3 rounded-lg border border-white/20 bg-white/5 p-3 text-left text-sm">
+                                <span className="truncate">{result.data.filename}</span>
+                                <span className="shrink-0 text-blue-100/60">{fmtSize(result.data.size)}</span>
+                            </p>
                         )}
-                        <p className="text-xs text-blue-100/60">{t("checkSpam")}</p>
+                        <p className="text-xs text-blue-100/60">{t("savedHint")}</p>
                         <button onClick={onClose} className="mt-2 rounded-lg bg-maroon px-6 py-2 font-semibold text-cream ring-1 ring-white/30 hover:bg-lightMaroon">
                             {t("done")}
                         </button>
                     </div>
                 ) : (
                     <div className="space-y-4 px-5 py-5">
-                        {/* Recipient */}
-                        <div className="rounded-lg border border-white/20 bg-white/5 p-3">
-                            <p className="text-xs uppercase tracking-wide text-blue-100/60">{t("sendTo")}</p>
-                            <p className="mt-1 flex items-center gap-2 font-semibold text-cream">
-                                <Mail size={16} />
-                                {summary ? summary.email : summaryError ? "—" : <span className="h-4 w-48 animate-pulse rounded bg-white/15" />}
-                            </p>
-                            <p className="mt-1 text-xs text-blue-100/60">{t("sendToHint")}</p>
-                        </div>
-
                         {/* Contents */}
                         <div className="grid grid-cols-2 gap-3 text-center">
                             {[
@@ -169,8 +154,8 @@ const BackupModal = ({ userId, role, onClose }: { userId: string; role: string; 
                                 disabled={sending || formats.length === 0 || !summary}
                                 className="flex items-center gap-2 rounded-lg bg-maroon px-4 py-2 text-sm font-semibold text-cream ring-1 ring-white/30 hover:bg-lightMaroon disabled:opacity-50"
                             >
-                                {sending ? <Loader2 size={16} className="animate-spin" /> : <Mail size={16} />}
-                                {sending ? t("sending") : result && !result.success ? t("retry") : t("send")}
+                                {sending ? <Loader2 size={16} className="animate-spin" /> : <Download size={16} />}
+                                {sending ? t("sending") : result && !result.success ? t("retry") : t("download")}
                             </button>
                         </div>
                     </div>

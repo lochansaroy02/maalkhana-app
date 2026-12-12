@@ -1,5 +1,4 @@
-import { BackupError, BackupFormat, backupSummary, buildBackupFiles, resolveBackupOwner } from "@/lib/backup/buildBackup";
-import { sendBackupEmail } from "@/lib/backup/email";
+import { BackupError, BackupFormat, backupSummary, buildBackupFiles, downloadResponse, packBackup, resolveBackupOwner } from "@/lib/backup/buildBackup";
 import { NextRequest, NextResponse } from "next/server";
 
 const errorResponse = (error: unknown, fallback: string) => {
@@ -7,11 +6,10 @@ const errorResponse = (error: unknown, fallback: string) => {
         return NextResponse.json({ success: false, message: error.message }, { status: error.status });
     }
     console.error(fallback, error);
-    const message = error instanceof Error && /too large|credentials/i.test(error.message) ? error.message : fallback;
-    return NextResponse.json({ success: false, message }, { status: 500 });
+    return NextResponse.json({ success: false, message: fallback }, { status: 500 });
 };
 
-/** GET /api/backup?userId=&role= → recipient email and record counts for the modal. */
+/** GET /api/backup?userId=&role= → account name and record counts for the modal. */
 export async function GET(req: NextRequest) {
     try {
         const { searchParams } = new URL(req.url);
@@ -24,7 +22,7 @@ export async function GET(req: NextRequest) {
 
 /**
  * POST /api/backup  { userId, role, formats: ["bak", "csv"] }
- * Builds the backup and emails it to the account's own email address.
+ * Builds the backup and returns it as a download (a .zip when there are several files).
  */
 export async function POST(req: NextRequest) {
     try {
@@ -34,14 +32,8 @@ export async function POST(req: NextRequest) {
         if (formats.length === 0) throw new BackupError("Choose at least one file type");
 
         const owner = await resolveBackupOwner(body.userId ?? null, body.role ?? null);
-        const { files, counts } = await buildBackupFiles(owner, formats);
-        const sent = await sendBackupEmail({ to: owner.email, name: owner.name, label: owner.label, files, counts });
-
-        return NextResponse.json({
-            success: true,
-            message: `Backup sent to ${owner.email}`,
-            data: { email: owner.email, counts, files: files.map((f) => ({ name: f.filename, size: f.content.length })), totalBytes: sent.totalBytes },
-        });
+        const { files, base } = await buildBackupFiles(owner, formats);
+        return downloadResponse(packBackup(files, base));
     } catch (error) {
         return errorResponse(error, "Failed to create backup");
     }

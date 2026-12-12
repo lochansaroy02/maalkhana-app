@@ -12,15 +12,29 @@ export interface BackupSummary {
 export interface BackupResult {
     success: boolean;
     message?: string;
-    data?: { email: string; counts: { entries: number; vehicles: number }; files: { name: string; size: number }[] };
+    data?: { filename: string; size: number };
 }
 
 type BackupStore = {
     getSummary: (userId: string, role: string) => Promise<BackupSummary | null>;
-    sendBackup: (userId: string, role: string, formats: ("bak" | "csv")[]) => Promise<BackupResult>;
+    downloadBackup: (userId: string, role: string, formats: ("bak" | "csv")[]) => Promise<BackupResult>;
 };
 
-const errorMessage = (err: any) => err?.response?.data?.message || err?.message || "";
+// Errors come back as JSON, but with responseType "blob" axios hands us a Blob.
+const errorMessage = async (err: any): Promise<string> => {
+    const data = err?.response?.data;
+    if (data instanceof Blob) {
+        try {
+            return JSON.parse(await data.text())?.message || "";
+        } catch {
+            return "";
+        }
+    }
+    return data?.message || err?.message || "";
+};
+
+const filenameFrom = (disposition: string | undefined) =>
+    disposition?.match(/filename="?([^";]+)"?/)?.[1] || `backup_${new Date().toISOString().slice(0, 10)}.zip`;
 
 export const useBackupStore = create<BackupStore>(() => ({
     getSummary: async (userId, role) => {
@@ -32,13 +46,25 @@ export const useBackupStore = create<BackupStore>(() => ({
             return null;
         }
     },
-    sendBackup: async (userId, role, formats) => {
+    downloadBackup: async (userId, role, formats) => {
         try {
-            const res = await axios.post(`/api/backup`, { userId, role, formats });
-            return res.data;
+            const res = await axios.post(`/api/backup`, { userId, role, formats }, { responseType: "blob" });
+            const blob: Blob = res.data;
+            const filename = filenameFrom(res.headers["content-disposition"]);
+
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement("a");
+            a.href = url;
+            a.download = filename;
+            document.body.appendChild(a);
+            a.click();
+            a.remove();
+            setTimeout(() => URL.revokeObjectURL(url), 10_000);
+
+            return { success: true, data: { filename, size: blob.size } };
         } catch (err) {
             console.error("Backup failed:", err);
-            return { success: false, message: errorMessage(err) };
+            return { success: false, message: await errorMessage(err) };
         }
     },
 }));

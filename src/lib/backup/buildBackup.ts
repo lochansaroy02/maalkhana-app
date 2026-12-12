@@ -2,11 +2,12 @@
 //   • <name>.bak – gzip-compressed JSON with every record (a full, restorable copy)
 //   • <name>_malkhana_entries.csv and <name>_seized_vehicles.csv – open in Excel
 //
-// The recipient is always the account's own email, looked up from the database;
-// it is never taken from the request.
+// The account is looked up from the database; the files are downloaded in the
+// browser (several files come as one .zip).
 
 import { Prisma } from "@/generated/prisma";
 import { prisma } from "@/lib/prisma";
+import { zipSync } from "fflate";
 import { gzipSync } from "node:zlib";
 
 export type BackupRole = "policeStation" | "asp" | "district";
@@ -119,5 +120,27 @@ export async function buildBackupFiles(owner: BackupOwner, formats: BackupFormat
         });
     }
 
-    return { files, counts: { entries: entries.length, vehicles: vehicles.length } };
+    return { files, base, counts: { entries: entries.length, vehicles: vehicles.length } };
+}
+
+/**
+ * One file to download: the file itself when there is only one,
+ * otherwise all of them in a single .zip.
+ */
+export function packBackup(files: BackupFile[], base: string): BackupFile {
+    if (files.length === 1) return files[0];
+    const zipped = zipSync(Object.fromEntries(files.map((f) => [f.filename, new Uint8Array(f.content)])), { level: 6 });
+    return { filename: `${base}.zip`, content: Buffer.from(zipped), contentType: "application/zip" };
+}
+
+/** HTTP response that makes the browser download the file. */
+export function downloadResponse(file: BackupFile) {
+    return new Response(new Uint8Array(file.content), {
+        headers: {
+            "Content-Type": file.contentType,
+            "Content-Length": String(file.content.length),
+            "Content-Disposition": `attachment; filename="${file.filename}"`,
+            "Cache-Control": "no-store",
+        },
+    });
 }
