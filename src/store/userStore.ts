@@ -1,3 +1,4 @@
+import { useAuthStore } from "./authStore";
 import axios from "axios";
 import { create } from "zustand";
 
@@ -26,7 +27,7 @@ interface UserStore {
     users: User[];
     isLoading: boolean;
     addUser: (user: User) => Promise<boolean>;
-    getUsers: (districtId: string) => Promise<void>;
+    getUsers: () => Promise<void>;
     deleteUsers: (userIds: string[]) => Promise<void>
 }
 
@@ -38,7 +39,9 @@ export const useUserStore = create<UserStore>((set) => ({
     addUser: async (userData: User) => {
         set({ isLoading: true });
         try {
-            const response = await axios.post("/api/user", userData);
+            const response = await axios.post("/api/user", userData, {
+                headers: { Authorization: `Bearer ${useAuthStore.getState().token}` },
+            });
             const createdUser: User = response.data.data;
             const success = response.data.success;
             if (success) {
@@ -52,22 +55,24 @@ export const useUserStore = create<UserStore>((set) => ({
                 return false;
             }
 
-        } catch (error) {
-            console.error("Error while creating new user:", error);
+        } catch {
+            // The form displays the failure without logging request credentials.
             set({ isLoading: false });
+            return false;
         }
     },
 
-    getUsers: async (districtId: string) => {
+    getUsers: async () => {
         set({ isLoading: true });
         try {
-            const response = await axios.get(`/api/user?districtId=${districtId}`);
+            const response = await axios.get("/api/user", {
+                headers: { Authorization: `Bearer ${useAuthStore.getState().token}` },
+            });
             const users: User[] = response.data.data;
 
             set({ users, isLoading: false });
-        } catch (error) {
-            console.error("Error fetching users:", error);
-            set({ isLoading: false });
+        } catch {
+            set({ users: [], isLoading: false });
         }
     },
     deleteUsers: async (userIds: string[]) => {

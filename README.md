@@ -34,3 +34,14 @@ You can check out [the Next.js GitHub repository](https://github.com/vercel/next
 The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
 
 Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+
+### Private district admin setup
+
+Set `ADMIN_PANEL_SECRET` in `.env.local` or the server environment to a long
+random string of letters, numbers, hyphens and underscores. Use a value distinct
+from existing route names. Restart the server after changing it.
+
+Open `http://localhost:3000/en/<ADMIN_PANEL_SECRET value>` (or use `/hi/` for
+Hindi). The form stays at that URL and requires no user login. Reload the private
+URL if the 15-minute form session expires. Anyone with the URL can create district
+administrators. Use HTTPS in production and redact private paths from access logs.

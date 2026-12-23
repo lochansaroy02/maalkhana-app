@@ -3,16 +3,18 @@ import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
 import { useAuthStore } from '@/store/authStore';
 import { useUserStore } from '@/store/userStore';
-import { Eye, Pen } from 'lucide-react';
+import UserManagementDialog, { type UserAction } from './UserManagementDialog';
 import { useTranslations } from 'next-intl';
 import { useEffect, useState } from 'react';
 import { useFieldLabel } from '@/utils/useFieldLabel';
 import AddUser from './AddUser';
 
 const Page = () => {
-    const { login, user } = useAuthStore()
+    const { user } = useAuthStore()
     const t = useTranslations('ui.users');
     const tc = useTranslations('ui.common');
+    const profile = useTranslations("ui.profile");
+    const [action, setAction] = useState<UserAction | null>(null);
     const fl = useFieldLabel();
     const [selectedUserIds, setSelectedUserIds] = useState<string[]>([]);
     const { getUsers, users, deleteUsers } = useUserStore()
@@ -21,8 +23,8 @@ const Page = () => {
 
     useEffect(() => {
         if (user?.role === "district")
-            getUsers(user?.id);
-    }, [user?.id]);
+            getUsers();
+    }, [user?.id, user?.role, getUsers]);
 
     const toggleSelection = (userId: string) => {
         setSelectedUserIds(prev =>
@@ -40,14 +42,17 @@ const Page = () => {
 
         }
     };
+    if (user?.role !== "district") return <p className="p-4">{profile("accessDenied")}</p>;
     return (
         <div className='glass-effect relative  min-h-screen p-4'>
+            {action && <UserManagementDialog action={action} close={() => setAction(null)} />}
             {isModalOpen && <AddUser setIsModalOpen={setIsModalOpen} isModalOpen={isModalOpen} />}
             <div className='bg-maroon py-4 border border-gray-400 rounded-t-xl flex justify-center'>
                 <h1 className='text-2xl uppercase text-[#fdf8e8] font-semibold'>{t('title')}</h1>
             </div>
-            <div className='flex gap-4  justify-end px-12 items-center py-1    glass-noRound  rounded-b-xl'>
+            <div className='flex flex-wrap gap-2 justify-end px-4 items-center py-1    glass-noRound  rounded-b-xl'>
                 <Button onClick={() => setIsModalOpen(true)} className='bg-blue cursor-pointer'>{t('addUser')}</Button>
+                <Button onClick={() => setAction({ kind: "import" })}>{t("bulkAdd")}</Button>
                 {selectedUserIds.length > 0 && <Button onClick={handleDeleteSelected} className='bg-red-800'>{t('deleteSelected')}</Button>}
             </div>
             <div className="overflow-x-auto mt-4 glass-effect shadow-md rounded-md">
@@ -82,18 +87,11 @@ const Page = () => {
                                 <td className="px-6 text-blue-100 py-4">{user.policeStation}</td>
                                 <td className="px-6 text-blue-100 py-4">{user.role}</td>
 
-                                {/* <td className="px-6 py-4  text-blue-100 ">
-                                    {new Date(user.createdAt).toLocaleString('en-IN', {
-                                        dateStyle: 'medium',
-                                        timeStyle: 'short',
-                                    })}
-                                </td> */}
-                                <div className='px-6 py-4 '>
-                                    <div className='flex  gap-2 '>
-                                        <Eye size={24} className='text-blue-100' />
-                                        <Pen size={24} className='text-blue-800 ' />
-                                    </div>
-                                </div>
+                                <td className="px-6 py-4">
+                                    <Button onClick={() => setAction({ kind: "password", id: user.id, email: user.email })}>
+                                        {profile("changePassword")}
+                                    </Button>
+                                </td>
                             </tr>
                         ))}
                     </tbody>

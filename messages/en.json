@@ -43,6 +43,9 @@
         "totalYellowItem": "Total Yellow Item"
     },
     "entry": {
+        "validation": {
+            "fillRequiredFields": "Please fill the required fields"
+        },
         "malkhanaEntryForm": {
             "title": "Malkhana Entry Form",
             "entryType": {
@@ -743,7 +746,30 @@
             "processFailed": "Could not read the Excel file.",
             "submitFailed": "Import failed. Nothing was saved."
         },
+        "createAdmin": {
+            "title": "Create district admin",
+            "district": "District name",
+            "email": "Login email",
+            "password": "Password (at least 8 characters)",
+            "confirm": "Confirm password",
+            "mismatch": "The passwords do not match.",
+            "submit": "Create admin",
+            "saving": "Creating…",
+            "created": "Account created. Sign in as District with {email}.",
+            "expired": "Access expired. Reopen your private link.",
+            "duplicate": "This email is already registered.",
+            "invalid": "Enter a district name, a valid email and a password of at least 8 characters and at most 72 bytes.",
+            "failed": "Could not create the admin. Try again."
+        },
         "users": {
+            "bulkAdd": "Bulk add users",
+            "template": "Download Excel template",
+            "importHelp": "Enter one user per row, up to 100 users. Name, email, password (at least 6 characters), and role (admin or user) are required.",
+            "workbook": "Completed workbook",
+            "importUsers": "Import users",
+            "importing": "Importing…",
+            "imported": "Added {count} users.",
+            "requestFailed": "The request failed. Please try again.",
             "title": "Users",
             "addUser": "Add User",
             "deleteSelected": "Delete Selected",

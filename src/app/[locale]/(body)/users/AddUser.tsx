@@ -74,6 +74,8 @@ const AddUser = ({ setIsModalOpen }: ModalProps) => {
                 });
                 toast.success(t("added"));
                 setIsModalOpen(false);
+            } else {
+                toast.error(t("addFailed"));
             }
         } catch (error) {
             toast.error(t("addFailed"));

@@ -1,123 +1,67 @@
+import { requireDistrict } from "@/lib/districtSession";
 import { prisma } from "@/lib/prisma";
+import { Prisma } from "@/generated/prisma";
 import bcrypt from "bcryptjs";
 import { NextRequest, NextResponse } from "next/server";
 
+function failure(error: string, status = 400) {
+    return NextResponse.json({ success: false, error }, { status });
+}
 
-export const POST = async (req: NextRequest) => {
-    try {
-        const body = await req.json();
+export async function POST(request: NextRequest) {
+    const districtId = requireDistrict(request);
+    if (typeof districtId !== "string") return districtId;
+    const body = await request.json().catch(() => null);
+    const bulk = Array.isArray(body);
+    const entries = bulk ? body : [body];
+    if (!entries.length || entries.length > 100) return failure("Upload between 1 and 100 users at a time.");
 
-        // Check if the request is for bulk user creation (body is an array)
-        if (Array.isArray(body)) {
-            const users = body;
-
-            if (users.length === 0) {
-                return NextResponse.json(
-                    { success: false, error: "The user array cannot be empty." },
-                    { status: 400 }
-                );
-            }
-
-            // Step 1: Validate all users in the array for required fields
-            for (const user of users) {
-                if (!user.name || !user.email || !user.password) {
-                    return NextResponse.json(
-                        { success: false, error: `A user object is missing required fields (name, email, password).` },
-                        { status: 400 }
-                    );
-                }
-            }
-
-            // Step 2: Efficiently check for any existing emails in a single query
-            const emails = users.map(user => user.email);
-            const existingUsers = await prisma.user.findMany({
-                where: { email: { in: emails } },
-                select: { email: true }
-            });
-
-            if (existingUsers.length > 0) {
-                const existingEmails = existingUsers.map(user => user.email);
-                return NextResponse.json(
-                    { success: false, error: `Users with these emails already exist: ${existingEmails.join(", ")}` },
-                    { status: 409 } // 409 Conflict status
-                );
-            }
-
-            // Step 3: Hash all passwords in parallel and prepare data for creation
-            const usersToCreate = await Promise.all(
-                users.map(async (user) => {
-                    const passwordHash = await bcrypt.hash(user.password, 10);
-                    return {
-                        ...user,
-                        passwordHash,
-                        password: undefined, // ensure plain password is not stored
-                    };
-                })
-            );
-
-            // Step 4: Create all users in a single database transaction
-            const result = await prisma.user.createMany({
-                data: usersToCreate,
-                skipDuplicates: true, // As an extra safeguard
-            });
-
-            return NextResponse.json(
-                { success: true, message: `${result.count} users created successfully.` },
-                { status: 201 }
-            );
-
-        } else {
-            // Original logic for creating a single user
-            const { name, email, password, districtId, mobileNo, policeStation, rank, role } = body;
-
-            if (!name || !email || !password) {
-                return NextResponse.json(
-                    { success: false, error: "Name, email, and password are required" },
-                    { status: 400 }
-                );
-            }
-
-            const existing = await prisma.user.findUnique({ where: { email } });
-            if (existing) {
-                return NextResponse.json(
-                    { success: false, error: "A user with this email already exists" },
-                    { status: 409 }
-                );
-            }
-
-            const passwordHash = await bcrypt.hash(password, 10);
-
-            const newUser = await prisma.user.create({
-                data: {
-                    name,
-                    email,
-                    mobileNo,
-                    policeStation,
-                    rank,
-                    role,
-                    passwordHash,
-                    districtId
-                },
-            });
-            return NextResponse.json({ success: true, data: newUser }, { status: 201 });
+    const emails = new Map<string, string>();
+    const users = [];
+    for (const [index, entry] of entries.entries()) {
+        const row = bulk ? `Row ${Number.isSafeInteger(entry?.row) ? entry.row : index + 2}: ` : "";
+        if (!entry || typeof entry !== "object") return failure(row + "Invalid user.");
+        const { name, email, password, role, mobileNo = "", rank = "", policeStation = "" } = entry;
+        if (typeof name !== "string" || !name.trim()) return failure(row + "Enter a name.");
+        if (typeof email !== "string" || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) return failure(row + "Enter a valid email.");
+        if (typeof password !== "string" || !password.trim() || (bulk && password.length < 6) || bcrypt.truncates(password)) {
+            return failure(row + "Enter a valid password (at least 6 characters for imports, at most 72 bytes).");
         }
-    } catch (error) {
-        console.error("POST /api/user error:", error);
-        return NextResponse.json(
-            { success: false, error: "An unexpected error occurred while creating user(s)." },
-            { status: 500 }
-        );
+        if (!["user", "admin"].includes(role)) return failure(row + "Choose admin or user for Role.");
+        if (![mobileNo, rank, policeStation].every(value => typeof value === "string")) return failure(row + "Invalid contact or station details.");
+        const key = email.trim().toLowerCase();
+        if (emails.has(key)) return failure(row + "This email appears twice in the upload.");
+        emails.set(key, row);
+        users.push({ name: name.trim(), email: email.trim(), password, role, districtId, mobileNo, rank, policeStation });
     }
-};
 
+    try {
+        const existing = await prisma.user.findFirst({
+            where: { email: { in: [...emails.keys()], mode: "insensitive" } },
+            select: { email: true },
+        });
+        if (existing) return failure(emails.get(existing.email.toLowerCase()) + "This email is already registered.", 409);
+        const data = await Promise.all(users.map(async ({ password, ...user }) => ({
+            ...user, passwordHash: await bcrypt.hash(password, 10),
+        })));
+        if (bulk) {
+            const { count } = await prisma.user.createMany({ data });
+            return NextResponse.json({ success: true, count }, { status: 201 });
+        }
+        const user = await prisma.user.create({ data: data[0], omit: { passwordHash: true } });
+        return NextResponse.json({ success: true, data: user }, { status: 201 });
+    } catch (error) {
+        if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2002") {
+            return failure("An email is already registered.", 409);
+        }
+        return failure("Could not create the users.", 500);
+    }
+}
 
 export const GET = async (req: NextRequest) => {
 
-    const { searchParams } = new URL(req.url);
-    const districtId = searchParams?.get("districtId");
-    if (!districtId) {
-        return NextResponse.json({ success: true, data: "District Id not found" }, { status: 200 });
-    }
+    const districtId = requireDistrict(req);
+    if (typeof districtId !== "string") return districtId;
     try {
         const users = await prisma.user.findMany({
             orderBy: { createdAt: "desc" },
@@ -136,30 +80,10 @@ export const GET = async (req: NextRequest) => {
 
         return NextResponse.json({ success: true, data: users }, { status: 200 });
     } catch (error) {
-        console.error("GET /api/district error:", error);
+        console.error("GET /api/user error:", error);
         return NextResponse.json(
-            { success: false, error: "Failed to fetch districts" },
+            { success: false, error: "Failed to fetch users" },
             { status: 500 }
         );
     }
 };
-
-
-// export const DELETE = async (req: NextRequest, res: NextResponse) => {
-//     const body = await req.json()
-//     const { ids } = body
-//     if (!Array.isArray(ids) || ids.length === 0) {
-//         return NextResponse.json({ success: false, error: "Invalid user IDs" });
-//     }
-//
-//     try {
-//         await prisma.user.deleteMany({
-//             where: { id: { in: ids } },
-//         });
-//
-//         return NextResponse.json({ success: true, message: "Users deleted successfully" });
-//     } catch (error) {
-//         console.error("DELETE /api/user error:", error);
-//         return NextResponse.json({ success: false, error: "Failed to delete users" });
-//     }
-// }
