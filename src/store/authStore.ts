@@ -6,7 +6,7 @@ interface User {
     id: string;
     name: string;
     email: string;
-    mobile: string,
+    mobileNo?: string,
     rank: string,
     policeStation: string,
     role: "district" | "policeStation" | "asp";

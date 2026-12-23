@@ -1,12 +1,12 @@
 "use client";
 
+import ProfileDetails from './ProfileDetails';
 import InputComponent from '@/components/InputComponent';
 import { useAuthStore } from '@/store/authStore';
 import axios from 'axios'; // 1. Import axios
 import { useParams } from 'next/navigation';
 import { useTranslations } from 'next-intl';
 import { FormEvent, useState } from 'react';
-import { useFieldLabel } from '@/utils/useFieldLabel';
 
 // A simple component to display messages (success or error)
 const AlertMessage = ({ message, type }: { message: string; type: 'success' | 'error' }) => {
@@ -21,12 +21,10 @@ const AlertMessage = ({ message, type }: { message: string; type: 'success' | 'e
 
 const UserProfilePage = () => {
     const t = useTranslations('ui.profile');
-    const tc = useTranslations('ui.common');
-    const fl = useFieldLabel();
 
     const params = useParams();
     const { userId: pageUserId } = params;
-    const { user } = useAuthStore();
+    const { user, token } = useAuthStore();
 
 
     // State for the form
@@ -41,7 +39,7 @@ const UserProfilePage = () => {
 
 
     // Security check: Ensure the logged-in user is viewing their own page
-    if (user?.id !== pageUserId) {
+    if (!user || !token || user.id !== pageUserId) {
         return (
             <div className="p-8">
                 <h1 className="text-2xl font-bold text-red-600">{t('accessDenied')}</h1>
@@ -97,7 +95,7 @@ const UserProfilePage = () => {
 
 
     return (
-        <div className="h-screen mx-auto glass-effect  ">
+        <div className="min-h-screen mx-auto glass-effect  ">
 
             <div className="flex justify-center py-4 border  border-white/50 rounded-t-xl bg-maroon">
                 <h1 className="text-textColor text-2xl text-blue-100 font-bold">{t('title')}</h1>
@@ -106,15 +104,7 @@ const UserProfilePage = () => {
             <div className='flex flex-col md:flex-row gap-8  p-6 '>
                 <div className='p-6 flex-1'>
                     <p className="text-gray-400 mb-6">{t('subtitle')}</p>
-                    <div className="glass-effect text-blue-100 p-4 rounded-lg mb-8">
-                        <p><strong>{fl('name')}:</strong> {user?.name}</p>
-                        <p><strong>{fl('email')}:</strong> {user?.email}</p>
-                        <p><strong>{fl('mobileNo')}:</strong> {user?.mobile || tc('na')}</p>
-                        <p><strong>{fl('rank')}:</strong> {user?.rank || tc('na')}</p>
-                        <p><strong>{fl('policeStation')}:</strong> {user?.policeStation || tc('na')}</p>
-                    </div>
-
-
+                    <ProfileDetails key={user.id} token={token} district={user.role === "district"} />
                 </div>
 
                 <div className='flex items-center p-6 flex-1 flex-col justify-center'>

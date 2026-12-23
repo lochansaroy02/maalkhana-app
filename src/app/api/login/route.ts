@@ -58,6 +58,7 @@ export const POST = async (req: NextRequest) => {
             ...(entityType !== 'district' && {
                 policeStation: entity.policeStation,
                 rank: entity.rank,
+                mobileNo: entity.mobileNo,
             }),
         };
 

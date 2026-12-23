@@ -783,6 +783,13 @@
             "addFailed": "Failed to add user."
         },
         "profile": {
+            "editDetails": "Edit profile",
+            "saveDetails": "Save changes",
+            "cancel": "Cancel",
+            "saved": "Profile updated.",
+            "loadError": "Could not load your profile.",
+            "saveError": "Could not save your changes.",
+            "retry": "Try again",
             "accessDenied": "Access Denied",
             "notAuthorized": "You are not authorized to view this page.",
             "title": "User Profile",

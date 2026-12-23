@@ -11,18 +11,25 @@ export async function readUserWorkbook(file: File) {
     const workbook = XLSX.read(await file.arrayBuffer(), { sheets: "Users" });
     const sheet = workbook.Sheets.Users;
     if (!sheet?.["!ref"]) throw new Error("Use the Users sheet in the downloaded template.");
-    const range = XLSX.utils.decode_range(sheet["!ref"]);
-    if (range.e.r > 100 || range.e.c >= Object.keys(columns).length) {
-        throw new Error("Use the template columns and rows 2–101.");
-    }
     const fields = Object.keys(columns) as (keyof typeof columns)[];
     const headers = Array.from({ length: fields.length }, (_, c) => {
         const heading = sheet[XLSX.utils.encode_cell({ r: 0, c })]?.v;
         return heading === "Email" ? "User ID" : heading;
     });
     if (!fields.every(field => headers.includes(field))) throw new Error("Restore the column headings from the template.");
+    // A formatted column can extend !ref to the last Excel row.
+    const populatedRows = new Set<number>();
+    for (const address of Object.keys(sheet)) {
+        if (address.startsWith("!")) continue;
+        const cell = sheet[address];
+        if (!cell.f && !String(cell.v ?? "").trim()) continue;
+        const { r, c } = XLSX.utils.decode_cell(address);
+        if (c >= fields.length) throw new Error(`Cell ${address} is outside the template columns A–G.`);
+        if (r > 0) populatedRows.add(r);
+        if (populatedRows.size > 100) throw new Error("Upload at most 100 populated user rows at a time.");
+    }
     const users = [];
-    for (let r = 1; r <= range.e.r; r++) {
+    for (const r of [...populatedRows].sort((a, b) => a - b)) {
         const values: Record<string, string> = {};
         for (const heading of fields) {
             const cell = sheet[XLSX.utils.encode_cell({ r, c: headers.indexOf(heading) })];
