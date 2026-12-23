@@ -12,7 +12,7 @@ export const POST = async (req: NextRequest) => {
     const body = await req.json().catch(() => null);
     const { name, email, password } = body ?? {};
     if (typeof name !== "string" || !name.trim() || typeof email !== "string" ||
-        !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim()) ||
+        !email.trim() ||
         typeof password !== "string" || !password.trim() || password.length < 8 || bcrypt.truncates(password)) {
         return NextResponse.json({ success: false, error: "Invalid account details" }, { status: 400 });
     }
@@ -24,7 +24,7 @@ export const POST = async (req: NextRequest) => {
         return NextResponse.json({ success: true, data: district }, { status: 201 });
     } catch (error) {
         if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2002") {
-            return NextResponse.json({ success: false, error: "Email already registered" }, { status: 409 });
+            return NextResponse.json({ success: false, error: "User ID already registered" }, { status: 409 });
         }
         return NextResponse.json({ success: false, error: "Failed to create district" }, { status: 500 });
     }

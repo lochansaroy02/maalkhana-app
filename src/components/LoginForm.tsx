@@ -25,7 +25,7 @@ const LoginForm = () => {
 
     const handleLogin = async (e: FormEvent) => {
         e.preventDefault();
-        if (!email || !password) {
+        if (!email.trim() || !password) {
             return toast.error(t("required"));
         }
         setIsLoading(true);
@@ -33,7 +33,7 @@ const LoginForm = () => {
         try {
             // Send the selected role along with email and password to the API
             const response = await axios.post("/api/login", {
-                email, password, role
+                email: email.trim(), password, role
             });
             const data = response.data;
             console.log(data);
@@ -71,7 +71,7 @@ const LoginForm = () => {
 
             <div className='flex flex-col gap-2'>
                 <label className='text-blue-100' htmlFor="email">{t("email")}</label>
-                <Input id="email" type="email" className='text-blue-100' value={email} onChange={(e) => setEmail(e.target.value)} required />
+                <Input id="email" type="text" autoComplete="username" className='text-blue-100' value={email} onChange={(e) => setEmail(e.target.value)} required />
             </div>
 
             <div className='flex flex-col gap-2'>

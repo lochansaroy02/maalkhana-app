@@ -1,5 +1,5 @@
 const columns = {
-    Name: "name", Email: "email", Password: "password", Role: "role",
+    Name: "name", "User ID": "email", Password: "password", Role: "role",
     "Mobile Number": "mobileNo", Rank: "rank", "Police Station": "policeStation",
 } as const;
 
@@ -16,7 +16,10 @@ export async function readUserWorkbook(file: File) {
         throw new Error("Use the template columns and rows 2–101.");
     }
     const fields = Object.keys(columns) as (keyof typeof columns)[];
-    const headers = Array.from({ length: fields.length }, (_, c) => sheet[XLSX.utils.encode_cell({ r: 0, c })]?.v);
+    const headers = Array.from({ length: fields.length }, (_, c) => {
+        const heading = sheet[XLSX.utils.encode_cell({ r: 0, c })]?.v;
+        return heading === "Email" ? "User ID" : heading;
+    });
     if (!fields.every(field => headers.includes(field))) throw new Error("Restore the column headings from the template.");
     const users = [];
     for (let r = 1; r <= range.e.r; r++) {

@@ -10,7 +10,7 @@ export async function POST(request: NextRequest) {
     const { email, newPassword } = await request.json().catch(() => null) ?? {};
     if (typeof email !== "string" || !email.trim() || typeof newPassword !== "string" ||
         !newPassword.trim() || newPassword.length < 8 || bcrypt.truncates(newPassword)) {
-        return NextResponse.json({ success: false, error: "Enter an email and a valid new password." }, { status: 400 });
+        return NextResponse.json({ success: false, error: "Enter a user ID and a valid new password." }, { status: 400 });
     }
     try {
         const { count } = await prisma.district.updateMany({

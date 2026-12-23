@@ -46,7 +46,7 @@ export default function CreateDistrictAdmin({ token }: { token: string }) {
             <form onSubmit={create} className="grid w-full max-w-md gap-4 rounded-xl bg-white p-6 text-slate-900 shadow-lg">
                 <h1 className="text-2xl font-semibold">{t("title")}</h1>
                 <label>{t("district")}<Input name="name" required autoComplete="organization" /></label>
-                <label>{t("email")}<Input name="email" type="email" required autoComplete="off" /></label>
+                <label>{t("email")}<Input name="email" type="text" required autoComplete="username" /></label>
                 <label>{t("password")}<Input name="password" type="password" required minLength={8} autoComplete="new-password" /></label>
                 <label>{t("confirm")}<Input name="confirmation" type="password" required minLength={8} autoComplete="new-password" /></label>
                 <Button disabled={busy}>{busy ? t("saving") : t("submit")}</Button>

@@ -51,7 +51,7 @@ const AddUser = ({ setIsModalOpen }: ModalProps) => {
     const handleClick = async () => {
         try {
             const { name, email, password, role } = formData;
-            if (!name || !email || !password || !role) {
+            if (!name || !email.trim() || !password || !role) {
                 // Also check for role
                 toast.error(t('required'));
                 return;

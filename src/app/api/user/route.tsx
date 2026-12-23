@@ -23,14 +23,14 @@ export async function POST(request: NextRequest) {
         if (!entry || typeof entry !== "object") return failure(row + "Invalid user.");
         const { name, email, password, role, mobileNo = "", rank = "", policeStation = "" } = entry;
         if (typeof name !== "string" || !name.trim()) return failure(row + "Enter a name.");
-        if (typeof email !== "string" || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) return failure(row + "Enter a valid email.");
+        if (typeof email !== "string" || !email.trim()) return failure(row + "Enter a user ID.");
         if (typeof password !== "string" || !password.trim() || (bulk && password.length < 6) || bcrypt.truncates(password)) {
             return failure(row + "Enter a valid password (at least 6 characters for imports, at most 72 bytes).");
         }
         if (!["user", "admin"].includes(role)) return failure(row + "Choose admin or user for Role.");
         if (![mobileNo, rank, policeStation].every(value => typeof value === "string")) return failure(row + "Invalid contact or station details.");
         const key = email.trim().toLowerCase();
-        if (emails.has(key)) return failure(row + "This email appears twice in the upload.");
+        if (emails.has(key)) return failure(row + "This user ID appears twice in the upload.");
         emails.set(key, row);
         users.push({ name: name.trim(), email: email.trim(), password, role, districtId, mobileNo, rank, policeStation });
     }
@@ -40,7 +40,7 @@ export async function POST(request: NextRequest) {
             where: { email: { in: [...emails.keys()], mode: "insensitive" } },
             select: { email: true },
         });
-        if (existing) return failure(emails.get(existing.email.toLowerCase()) + "This email is already registered.", 409);
+        if (existing) return failure(emails.get(existing.email.toLowerCase()) + "This user ID is already registered.", 409);
         const data = await Promise.all(users.map(async ({ password, ...user }) => ({
             ...user, passwordHash: await bcrypt.hash(password, 10),
         })));
@@ -52,7 +52,7 @@ export async function POST(request: NextRequest) {
         return NextResponse.json({ success: true, data: user }, { status: 201 });
     } catch (error) {
         if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2002") {
-            return failure("An email is already registered.", 409);
+            return failure("A user ID is already registered.", 409);
         }
         return failure("Could not create the users.", 500);
     }
