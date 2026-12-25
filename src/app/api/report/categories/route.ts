@@ -1,4 +1,4 @@
-import { prisma } from "@/lib/prisma";
+import { getPrisma } from "@/lib/prisma";
 import { Prisma } from "@/generated/prisma";
 import { ITEM_CATEGORY_BUCKETS, isItemCategoryBucket, itemCategoryOf, UNSET_CATEGORY } from "@/utils/itemCategories";
 import {
@@ -73,6 +73,7 @@ export const GET = async (req: NextRequest) => {
     const where: Prisma.MalkhanaEntryWhereInput = userId ? { userId } : districtId ? { districtId } : {};
 
     try {
+        const prisma = getPrisma(req);
         // ---- counts (straight from the database) and the filter for the chosen group
         let counts: Record<string, number>;
         let total = 0;

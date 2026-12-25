@@ -1,11 +1,11 @@
-import { prisma } from "@/lib/prisma";
+import type { PrismaClient } from "@/generated/prisma";
 
 /**
  * Dashboard numbers, shared by the police-station (/api/report?userId=…)
  * and admin (/api/report/get-all) endpoints so both return the same shape.
  * Pass a userId to scope to one police station, or nothing for all data.
  */
-export const getDashboardBreakdown = async (userId?: string) => {
+export const getDashboardBreakdown = async (prisma: PrismaClient, userId?: string) => {
     const scope = userId ? { userId } : {};
 
     const [totalCash, totalDesiWine, totalAngreziWine, totalWine, totalYellowItem] = await Promise.all([

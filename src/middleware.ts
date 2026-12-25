@@ -1,10 +1,25 @@
 import { NextRequest, NextResponse } from "next/server";
 import createMiddleware from "next-intl/middleware";
 import { routing } from "./i18n/routing";
+import { databaseEnvForHost } from "../dbMap";
 
 const localize = createMiddleware(routing);
 
 export default function middleware(request: NextRequest) {
+    const envKey = databaseEnvForHost(request.headers.get("host"));
+    if (!envKey) {
+        return new NextResponse(null, { status: 404, headers: { "Cache-Control": "no-store" } });
+    }
+    if (envKey !== "DATABASE_URL" && !process.env[envKey]?.trim()) {
+        return new NextResponse("Database unavailable for this hostname", {
+            status: 503,
+            headers: { "Cache-Control": "no-store" },
+        });
+    }
+    if (/^\/api(?:\/|$)/.test(request.nextUrl.pathname)) {
+        return NextResponse.next();
+    }
+
     const pathname = request.nextUrl.pathname.replace(/\/$/, "");
     const secret = process.env.ADMIN_PANEL_SECRET;
     const match = pathname.match(/^\/(?:(en|hi)\/)?([^/]+)$/);
@@ -25,5 +40,5 @@ export default function middleware(request: NextRequest) {
 }
 
 export const config = {
-    matcher: "/((?!api/|trpc/|_next/|_vercel/|.*\\..*).*)"
+    matcher: ["/api/:path*", "/((?!api/|trpc/|_next/|_vercel/|.*\\..*).*)"]
 };

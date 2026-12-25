@@ -1,16 +1,22 @@
-// lib/prisma.ts
+import { PrismaClient } from "@/generated/prisma";
+import { databaseEnvForHost } from "../../dbMap";
 
-import { PrismaClient } from '@/generated/prisma';
-
-const globalForPrisma = globalThis as unknown as {
-    prisma: PrismaClient | undefined;
+const globalForPrisma = globalThis as typeof globalThis & {
+    prismaByDatabase?: Map<string, PrismaClient>;
 };
+const clients = globalForPrisma.prismaByDatabase ??= new Map<string, PrismaClient>();
 
-export const prisma =
-    globalForPrisma.prisma ??
-    new PrismaClient({
-        // errorFormat: 'minimal',
-        log: ['error'],
-    });
+export function getPrisma(request: Request): PrismaClient {
+    const envKey = databaseEnvForHost(request.headers.get("host"));
+    const datasourceUrl = envKey ? process.env[envKey]?.trim() : undefined;
+    if (!envKey || !datasourceUrl) {
+        throw new Error("No database configured for this hostname");
+    }
 
-if (process.env.NODE_ENV !== 'production') globalForPrisma.prisma = prisma;
+    let client = clients.get(envKey);
+    if (!client) {
+        client = new PrismaClient({ datasourceUrl, log: ["error"] });
+        clients.set(envKey, client);
+    }
+    return client;
+}

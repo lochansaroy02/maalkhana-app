@@ -1,4 +1,5 @@
 import { BackupError, BackupFormat, backupSummary, buildBackupFiles, downloadResponse, packBackup, resolveBackupOwner } from "@/lib/backup/buildBackup";
+import { getPrisma } from "@/lib/prisma";
 import { NextRequest, NextResponse } from "next/server";
 
 const errorResponse = (error: unknown, fallback: string) => {
@@ -13,8 +14,9 @@ const errorResponse = (error: unknown, fallback: string) => {
 export async function GET(req: NextRequest) {
     try {
         const { searchParams } = new URL(req.url);
-        const owner = await resolveBackupOwner(searchParams.get("userId"), searchParams.get("role"));
-        return NextResponse.json({ success: true, data: await backupSummary(owner) });
+        const prisma = getPrisma(req);
+        const owner = await resolveBackupOwner(prisma, searchParams.get("userId"), searchParams.get("role"));
+        return NextResponse.json({ success: true, data: await backupSummary(prisma, owner) });
     } catch (error) {
         return errorResponse(error, "Failed to load backup details");
     }
@@ -31,8 +33,9 @@ export async function POST(req: NextRequest) {
             .filter((f: unknown): f is BackupFormat => f === "bak" || f === "csv");
         if (formats.length === 0) throw new BackupError("Choose at least one file type");
 
-        const owner = await resolveBackupOwner(body.userId ?? null, body.role ?? null);
-        const { files, base } = await buildBackupFiles(owner, formats);
+        const prisma = getPrisma(req);
+        const owner = await resolveBackupOwner(prisma, body.userId ?? null, body.role ?? null);
+        const { files, base } = await buildBackupFiles(prisma, owner, formats);
         return downloadResponse(packBackup(files, base));
     } catch (error) {
         return errorResponse(error, "Failed to create backup");

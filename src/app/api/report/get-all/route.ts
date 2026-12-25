@@ -1,13 +1,14 @@
 import { getDashboardBreakdown } from "@/lib/dashboardStats";
-import { prisma } from "@/lib/prisma";
+import { getPrisma } from "@/lib/prisma";
 import { NextResponse } from "next/server";
 
 // Admin dashboard: same numbers as /api/report, across all police stations.
-export const GET = async () => {
+export const GET = async (req: Request) => {
     try {
+        const prisma = getPrisma(req);
         const [totalPoliceStation, breakdown] = await Promise.all([
             prisma.user.count(),
-            getDashboardBreakdown(),
+            getDashboardBreakdown(prisma),
         ]);
         return NextResponse.json({
             success: true,

@@ -1,9 +1,10 @@
 // pages/api/seized.ts
-import { prisma } from "@/lib/prisma";
+import { getPrisma } from "@/lib/prisma";
 import { NextRequest, NextResponse } from "next/server";
 
 export async function GET(req: NextRequest) {
     try {
+        const prisma = getPrisma(req);
         const { searchParams } = new URL(req.url);
 
         const dbName = searchParams.get("dbName");

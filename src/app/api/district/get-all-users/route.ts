@@ -1,4 +1,4 @@
-import { prisma } from "@/lib/prisma";
+import { getPrisma } from "@/lib/prisma";
 import { NextRequest, NextResponse } from "next/server";
 
 
@@ -11,6 +11,7 @@ export const GET = async (req: NextRequest) => {
         return NextResponse.json({ success: true, data: "District Id not found" }, { status: 200 });
     }
     try {
+        const prisma = getPrisma(req);
         const users = await prisma.user.findMany({
             orderBy: { createdAt: "desc" },
             where: {

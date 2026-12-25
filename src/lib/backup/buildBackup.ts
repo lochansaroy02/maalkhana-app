@@ -5,8 +5,7 @@
 // The account is looked up from the database; the files are downloaded in the
 // browser (several files come as one .zip).
 
-import { Prisma } from "@/generated/prisma";
-import { prisma } from "@/lib/prisma";
+import { Prisma, type PrismaClient } from "@/generated/prisma";
 import { zipSync } from "fflate";
 import { gzipSync } from "node:zlib";
 
@@ -32,7 +31,7 @@ export class BackupError extends Error {
 const districtScope = (districtId: string) => ({ OR: [{ districtId }, { User: { districtId } }] });
 
 /** Resolves the account and the data it is allowed to back up. */
-export async function resolveBackupOwner(userId: string | null, role: string | null): Promise<BackupOwner> {
+export async function resolveBackupOwner(prisma: PrismaClient, userId: string | null, role: string | null): Promise<BackupOwner> {
     if (!userId) throw new BackupError("userId is required");
 
     if (role === "district") {
@@ -50,7 +49,7 @@ export async function resolveBackupOwner(userId: string | null, role: string | n
     return { email: user.email, name: user.name, label: user.policeStation || user.name, role: "policeStation", where: { userId: user.id } };
 }
 
-export async function backupSummary(owner: BackupOwner) {
+export async function backupSummary(prisma: PrismaClient, owner: BackupOwner) {
     const [entries, vehicles] = await Promise.all([
         prisma.malkhanaEntry.count({ where: owner.where }),
         prisma.seizedVehicle.count({ where: owner.where }),
@@ -79,7 +78,7 @@ export interface BackupFile {
     contentType: string;
 }
 
-export async function buildBackupFiles(owner: BackupOwner, formats: BackupFormat[]) {
+export async function buildBackupFiles(prisma: PrismaClient, owner: BackupOwner, formats: BackupFormat[]) {
     const [entries, vehicles] = await Promise.all([
         prisma.malkhanaEntry.findMany({ where: owner.where, orderBy: { createdAt: "asc" } }),
         prisma.seizedVehicle.findMany({ where: owner.where, orderBy: { createdAt: "asc" } }),

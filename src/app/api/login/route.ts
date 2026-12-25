@@ -1,9 +1,11 @@
-import { prisma } from "@/lib/prisma";
+import { getPrisma } from "@/lib/prisma";
 import bcrypt from "bcryptjs";
 import jwt from "jsonwebtoken";
 import { NextRequest, NextResponse } from "next/server";
+import { tenantAudience } from "../../../../dbMap";
 export const POST = async (req: NextRequest) => {
     try {
+        const prisma = getPrisma(req);
         const body = await req.json();
         const { email, password, role } = body;
         if (!email || !password || !role) {
@@ -38,6 +40,7 @@ export const POST = async (req: NextRequest) => {
         }
 
         // Include districtId in token so ASP knows which district they oversee
+        const audience = tenantAudience(req.headers.get("host"));
         const token = jwt.sign(
             {
                 id: entity.id,
@@ -46,7 +49,7 @@ export const POST = async (req: NextRequest) => {
                 districtId: entityType === 'district' ? entity.id : entity.districtId,
             },
             process.env.JWT_TOKEN as string,
-            { expiresIn: "7d" }
+            audience ? { expiresIn: "7d", audience } : { expiresIn: "7d" }
         );
 
         const userResponse = {

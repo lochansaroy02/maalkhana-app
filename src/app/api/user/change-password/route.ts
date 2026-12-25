@@ -1,4 +1,4 @@
-import { prisma } from "@/lib/prisma";
+import { getPrisma } from "@/lib/prisma";
 import bcrypt from "bcryptjs";
 import { NextRequest, NextResponse } from "next/server";
 
@@ -8,6 +8,7 @@ import { NextRequest, NextResponse } from "next/server";
  */
 export const POST = async (req: NextRequest) => {
     try {
+        const prisma = getPrisma(req);
         const body = await req.json();
         const { userId, currentPassword, newPassword } = body;
 

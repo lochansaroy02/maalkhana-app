@@ -1,6 +1,6 @@
 import { hasPanelAccess } from "@/lib/adminPanelAccess";
 import { Prisma } from "@/generated/prisma";
-import { prisma } from "@/lib/prisma";
+import { getPrisma } from "@/lib/prisma";
 import bcrypt from "bcryptjs";
 import { NextRequest, NextResponse } from "next/server";
 
@@ -17,6 +17,7 @@ export const POST = async (req: NextRequest) => {
         return NextResponse.json({ success: false, error: "Invalid account details" }, { status: 400 });
     }
     try {
+        const prisma = getPrisma(req);
         const district = await prisma.district.create({
             data: { name: name.trim(), email: email.trim(), passwordHash: await bcrypt.hash(password, 10) },
             select: { id: true, name: true, email: true },
@@ -30,8 +31,9 @@ export const POST = async (req: NextRequest) => {
     }
 };
 
-export const GET = async () => {
+export const GET = async (req: Request) => {
     try {
+        const prisma = getPrisma(req);
         const districts = await prisma.district.findMany({
             orderBy: { createdAt: "desc" },
             select: {

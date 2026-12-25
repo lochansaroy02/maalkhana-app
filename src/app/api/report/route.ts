@@ -1,4 +1,5 @@
 import { getDashboardBreakdown } from "@/lib/dashboardStats";
+import { getPrisma } from "@/lib/prisma";
 import { NextRequest, NextResponse } from "next/server";
 
 export const GET = async (req: NextRequest) => {
@@ -12,7 +13,7 @@ export const GET = async (req: NextRequest) => {
     }
 
     try {
-        const breakdown = await getDashboardBreakdown(userId);
+        const breakdown = await getDashboardBreakdown(getPrisma(req), userId);
         return NextResponse.json({ success: true, breakdown });
     } catch (error) {
         console.error('Error fetching dashboard data:', error);

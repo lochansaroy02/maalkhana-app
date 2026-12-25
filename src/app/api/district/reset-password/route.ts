@@ -1,5 +1,5 @@
 import { hasPanelAccess } from "@/lib/adminPanelAccess";
-import { prisma } from "@/lib/prisma";
+import { getPrisma } from "@/lib/prisma";
 import bcrypt from "bcryptjs";
 import { NextRequest, NextResponse } from "next/server";
 
@@ -13,6 +13,7 @@ export async function POST(request: NextRequest) {
         return NextResponse.json({ success: false, error: "Enter a user ID and a valid new password." }, { status: 400 });
     }
     try {
+        const prisma = getPrisma(request);
         const { count } = await prisma.district.updateMany({
             where: { email: email.trim() },
             data: { passwordHash: await bcrypt.hash(newPassword, 10) },

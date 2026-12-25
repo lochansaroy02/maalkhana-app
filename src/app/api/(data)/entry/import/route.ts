@@ -1,7 +1,8 @@
-import { prisma } from "@/lib/prisma";
+import { getPrisma } from "@/lib/prisma";
 import { NextRequest, NextResponse } from "next/server";
 export const POST = async (req: NextRequest) => {
     try {
+        const prisma = getPrisma(req);
         const body = await req.json();
 
         // Check if the body is an array for bulk insertion

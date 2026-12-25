@@ -1,5 +1,5 @@
 import { requireDistrict } from "@/lib/districtSession";
-import { prisma } from "@/lib/prisma";
+import { getPrisma } from "@/lib/prisma";
 import { Prisma } from "@/generated/prisma";
 import bcrypt from "bcryptjs";
 import { NextRequest, NextResponse } from "next/server";
@@ -36,6 +36,7 @@ export async function POST(request: NextRequest) {
     }
 
     try {
+        const prisma = getPrisma(request);
         const existing = await prisma.user.findFirst({
             where: { email: { in: [...emails.keys()], mode: "insensitive" } },
             select: { email: true },
@@ -63,6 +64,7 @@ export const GET = async (req: NextRequest) => {
     const districtId = requireDistrict(req);
     if (typeof districtId !== "string") return districtId;
     try {
+        const prisma = getPrisma(req);
         const users = await prisma.user.findMany({
             orderBy: { createdAt: "desc" },
             where: { districtId },

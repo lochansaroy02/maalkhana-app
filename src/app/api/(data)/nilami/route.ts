@@ -1,10 +1,11 @@
 
-import { prisma } from "@/lib/prisma";
+import { getPrisma } from "@/lib/prisma";
 import { NextRequest, NextResponse } from "next/server";
 
 // UPDATE Movement data
 export const PUT = async (req: NextRequest) => {
     try {
+        const prisma = getPrisma(req);
 
         const { searchParams } = new URL(req.url);
         const id = searchParams.get("id");

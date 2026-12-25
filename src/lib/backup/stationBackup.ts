@@ -1,8 +1,8 @@
 // lib/stationBackup.ts
-import { prisma } from "@/lib/prisma";
+import type { PrismaClient } from "@/generated/prisma";
 
 
-export async function generateStationBackup(userId: string | undefined) {
+export async function generateStationBackup(prisma: PrismaClient, userId: string | undefined) {
 
     const user = await prisma.user.findUnique({
         where: {

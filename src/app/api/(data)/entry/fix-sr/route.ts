@@ -1,6 +1,6 @@
 
 
-import { prisma } from "@/lib/prisma";
+import { getPrisma } from "@/lib/prisma";
 import { NextRequest, NextResponse } from "next/server";
 
 export const PUT = async (req: NextRequest) => {
@@ -10,6 +10,7 @@ export const PUT = async (req: NextRequest) => {
 
 
     try {
+        const prisma = getPrisma(req);
         const data = await prisma.malkhanaEntry.updateMany({
             data: {
                 srNo: 1

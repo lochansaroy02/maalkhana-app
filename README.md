@@ -35,6 +35,75 @@ The easiest way to deploy your Next.js app is to use the [Vercel Platform](https
 
 Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
 
+## Multiple district domains on one VPS
+
+One Next.js process can serve several domains on the same port. The app uses
+the incoming hostname to select a PostgreSQL database for login and every
+subsequent database request.
+
+1. Add the district connection strings to the app's existing `.env`.
+
+   ```dotenv
+   MAU_DATABASE_URL="postgresql://mau_user:password@db.example.net:5432/maalkhana_mau?schema=public"
+   BALLIA_DATABASE_URL="postgresql://ballia_user:password@db.example.net:5432/maalkhana_ballia?schema=public"
+   ```
+
+   Use the existing `JWT_TOKEN` setting and point each URL at that district's
+   database. Make sure both databases match `prisma/schema.prisma`. For the
+   existing `prisma db push` workflow, pass each district's URL separately as
+   `DATABASE_URL` when running the Prisma CLI. The CLI uses the schema's
+   `DATABASE_URL` setting. [Prisma connection URLs](https://www.prisma.io/docs/orm/v6/reference/connection-urls)
+
+2. Use the hostname and environment variable pairs in [dbMap.ts](./dbMap.ts).
+   The table shows the Mau and Ballia entries.
+
+   | Hostname | Environment variable |
+   | --- | --- |
+   | `mau.policetech.in` | `MAU_DATABASE_URL` |
+   | `ballia.policetech.in` | `BALLIA_DATABASE_URL` |
+
+   Once any district database variable in the map is set, the production app
+   accepts only the configured public hostnames. A mapped hostname with a
+   missing or empty URL returns 503. In development, `localhost` and
+   `127.0.0.1` use `DATABASE_URL`.
+   Existing single-database installations can keep using `DATABASE_URL` on
+   their current hostname with the mapped variables unset. Users on mapped
+   domains need to sign in again after switching to this setup. Restart the
+   app after changing a database URL.
+
+3. Build the app and start one process on the VPS. Use your process manager to
+   keep it running with this start command.
+
+   ```bash
+   pnpm build
+   pnpm start --hostname 127.0.0.1 --port 3000
+   ```
+
+4. Point the DNS records for each deployed hostname to the VPS. Configure Nginx
+   to send those hostnames to that process and serve them over HTTPS. The example
+   below uses Mau and Ballia. Apply the same proxy settings in
+   the HTTPS server block after configuring the certificates.
+   [Nginx proxy headers](https://nginx.org/en/docs/http/ngx_http_proxy_module.html#proxy_set_header)
+
+   ```nginx
+   server {
+       listen 80;
+       server_name mau.policetech.in ballia.policetech.in;
+
+       location / {
+           proxy_pass http://127.0.0.1:3000;
+           proxy_set_header Host $host;
+           proxy_set_header X-Forwarded-Host $host;
+           proxy_set_header X-Forwarded-Proto $scheme;
+           proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+       }
+   }
+   ```
+
+   Run `sudo nginx -t` and `sudo systemctl reload nginx` after configuring
+   the site. Sign in on each hostname with an account in the corresponding
+   database and verify that its dashboard shows that district's records.
+
 ### Private district admin setup
 
 Set `ADMIN_PANEL_SECRET` in `.env.local` or the server environment to a long

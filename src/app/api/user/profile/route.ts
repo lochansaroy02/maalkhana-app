@@ -1,6 +1,6 @@
 import { Prisma } from "@/generated/prisma";
 import { requireSession } from "@/lib/districtSession";
-import { prisma } from "@/lib/prisma";
+import { getPrisma } from "@/lib/prisma";
 import { NextResponse } from "next/server";
 
 const districtFields = { name: true, email: true } as const;
@@ -15,6 +15,7 @@ export async function GET(request: Request) {
     if (session instanceof Response) return session;
     const where = { id: session.id };
     try {
+        const prisma = getPrisma(request);
         const profile = session.role === "district"
             ? await prisma.district.findUnique({ where, select: districtFields })
             : await prisma.user.findUnique({ where, select: userFields });
@@ -39,6 +40,7 @@ export async function PATCH(request: Request) {
     if (!Object.keys(data).length) return failure(400);
     const where = { id: session.id };
     try {
+        const prisma = getPrisma(request);
         const profile = session.role === "district"
             ? await prisma.district.update({ where, data: { name: data.name }, select: districtFields })
             : await prisma.user.update({ where, data, select: userFields });

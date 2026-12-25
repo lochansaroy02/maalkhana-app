@@ -1,4 +1,4 @@
-import { prisma } from "@/lib/prisma";
+import { getPrisma } from "@/lib/prisma";
 import { convertMalkhanaDataTypes } from "@/utils/entryDataTypes";
 import { NextRequest, NextResponse } from "next/server";
 
@@ -9,6 +9,7 @@ const convertDataTypes = convertMalkhanaDataTypes;
 
 export const POST = async (req: NextRequest) => {
     try {
+        const prisma = getPrisma(req);
         const body = await req.json();
 
         if (Array.isArray(body)) {
@@ -54,6 +55,7 @@ export const POST = async (req: NextRequest) => {
 export async function GET(req: NextRequest) {
 
     try {
+        const prisma = getPrisma(req);
         const { searchParams } = new URL(req.url);
         const userId = searchParams.get("id");
         const entries = await prisma.malkhanaEntry.findMany({
@@ -71,6 +73,7 @@ export async function GET(req: NextRequest) {
 
 export const PUT = async (req: NextRequest) => {
     try {
+        const prisma = getPrisma(req);
         const { searchParams } = new URL(req.url);
         const id = searchParams.get("id");
         const body = await req.json();

@@ -1,5 +1,5 @@
 import { requireDistrict } from "@/lib/districtSession";
-import { prisma } from "@/lib/prisma";
+import { getPrisma } from "@/lib/prisma";
 import bcrypt from "bcryptjs";
 import { NextResponse } from "next/server";
 
@@ -14,6 +14,7 @@ export async function POST(request: Request) {
         return NextResponse.json({ success: false, error: "Select a user and enter a password of at least 6 characters and at most 72 bytes." }, { status: 400 });
     }
     try {
+        const prisma = getPrisma(request);
         const result = await prisma.user.updateMany({
             where: { ...target, districtId },
             data: { passwordHash: await bcrypt.hash(newPassword, 10) },

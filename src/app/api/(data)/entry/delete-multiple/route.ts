@@ -1,8 +1,9 @@
-import { prisma } from "@/lib/prisma";
+import { getPrisma } from "@/lib/prisma";
 import { NextResponse } from "next/server";
 
 export async function POST(req: Request) {
     try {
+        const prisma = getPrisma(req);
         const { ids } = await req.json();
 
         await prisma.malkhanaEntry.deleteMany({

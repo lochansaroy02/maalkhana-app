@@ -1,4 +1,4 @@
-import { prisma } from "@/lib/prisma";
+import { getPrisma } from "@/lib/prisma";
 import { NextRequest, NextResponse } from "next/server";
 
 export const GET = async (req: NextRequest) => {
@@ -9,6 +9,7 @@ export const GET = async (req: NextRequest) => {
     const type = searchParams.get("type");
 
     try {
+        const prisma = getPrisma(req);
         console.log("function triggered");
         // if (!type) {
         //     return NextResponse.json(

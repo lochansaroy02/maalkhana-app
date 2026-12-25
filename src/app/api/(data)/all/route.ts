@@ -1,4 +1,5 @@
 import { BackupError, buildBackupFiles, downloadResponse, packBackup, resolveBackupOwner } from "@/lib/backup/buildBackup";
+import { getPrisma } from "@/lib/prisma";
 import { NextRequest, NextResponse } from "next/server";
 
 // Legacy endpoint kept for old clients; the app now uses /api/backup.
@@ -6,8 +7,9 @@ import { NextRequest, NextResponse } from "next/server";
 export async function GET(req: NextRequest) {
     try {
         const { searchParams } = new URL(req.url);
-        const owner = await resolveBackupOwner(searchParams.get("userId"), searchParams.get("role") || "policeStation");
-        const { files, base } = await buildBackupFiles(owner, ["bak", "csv"]);
+        const prisma = getPrisma(req);
+        const owner = await resolveBackupOwner(prisma, searchParams.get("userId"), searchParams.get("role") || "policeStation");
+        const { files, base } = await buildBackupFiles(prisma, owner, ["bak", "csv"]);
         return downloadResponse(packBackup(files, base));
     } catch (error) {
         if (error instanceof BackupError) {

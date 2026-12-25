@@ -1,13 +1,7 @@
-import { prisma } from "@/lib/prisma";
+import { requireSession } from "@/lib/districtSession";
+import { getPrisma } from "@/lib/prisma";
 import { mediaConfig, mediaFolder, MediaKind, signMediaTicket, TICKET_TTL_SECONDS } from "@/lib/media/ticket";
-import jwt from "jsonwebtoken";
 import { NextRequest, NextResponse } from "next/server";
-
-interface SessionToken {
-    id: string;
-    role: "district" | "policeStation" | "asp";
-    districtId: string;
-}
 
 /**
  * POST /api/media/upload-ticket
@@ -28,19 +22,15 @@ export const POST = async (req: NextRequest) => {
         return NextResponse.json({ success: false, configured: false, error: "Media server is not configured" }, { status: 503 });
     }
 
-    const auth = req.headers.get("authorization") || "";
-    let session: SessionToken;
-    try {
-        session = jwt.verify(auth.replace(/^Bearer\s+/i, ""), process.env.JWT_TOKEN as string) as SessionToken;
-    } catch {
-        return NextResponse.json({ success: false, error: "Please log in again" }, { status: 401 });
-    }
+    const session = requireSession(req);
+    if (session instanceof Response) return session;
 
     const body = await req.json().catch(() => ({}));
     const kind: MediaKind = body?.kind === "documents" ? "documents" : "photos";
     const stationUserId: string | undefined = typeof body?.stationUserId === "string" && body.stationUserId ? body.stationUserId : undefined;
 
     try {
+        const prisma = getPrisma(req);
         let districtId: string;
         let station: { id: string; policeStation: string | null; name: string } | null = null;
 
@@ -51,7 +41,11 @@ export const POST = async (req: NextRequest) => {
             station = user;
         } else {
             // district login: its id is the district id; ASP: the district they oversee
-            districtId = session.role === "district" ? session.id : session.districtId;
+            const sessionDistrictId = session.role === "district" ? session.id : session.districtId;
+            if (!sessionDistrictId) {
+                return NextResponse.json({ success: false, error: "Please sign in again." }, { status: 401 });
+            }
+            districtId = sessionDistrictId;
             if (stationUserId) {
                 const user = await prisma.user.findUnique({ where: { id: stationUserId }, select: { id: true, policeStation: true, name: true, districtId: true } });
                 if (!user || user.districtId !== districtId) {
