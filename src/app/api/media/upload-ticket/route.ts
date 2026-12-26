@@ -2,6 +2,7 @@ import { requireSession } from "@/lib/districtSession";
 import { getPrisma } from "@/lib/prisma";
 import { mediaConfig, mediaFolder, MediaKind, signMediaTicket, TICKET_TTL_SECONDS } from "@/lib/media/ticket";
 import { NextRequest, NextResponse } from "next/server";
+import { databaseEnvForHost } from "../../../../../dbMap";
 
 /**
  * POST /api/media/upload-ticket
@@ -59,8 +60,13 @@ export const POST = async (req: NextRequest) => {
         if (!district) return NextResponse.json({ success: false, error: "District not found" }, { status: 400 });
 
         const stationName = station ? station.policeStation || station.name : "District Office";
+        const databaseEnv = databaseEnvForHost(req.headers.get("host"));
+        const tenant = databaseEnv && databaseEnv !== "DATABASE_URL"
+            ? databaseEnv.replace(/_DATABASE_URL$/, "").toLowerCase().replaceAll("_", "-")
+            : undefined;
         const ticket = signMediaTicket(
             {
+                t: tenant,
                 d: mediaFolder(district.name, district.id, "district"),
                 p: station ? mediaFolder(stationName, station.id, "ps") : "district-office",
                 dn: district.name,

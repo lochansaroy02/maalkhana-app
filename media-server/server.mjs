@@ -1,6 +1,6 @@
 // Maalkhana media server — stores photos and documents per district / police station.
 //
-//   <MEDIA_ROOT>/<district>/<police-station>/<photos|documents>/<yyyy>/<mm>/<random>-<name>.<ext>
+//   <MEDIA_ROOT>/[tenant/]<district>/<police-station>/<photos|documents>/<yyyy>/<mm>/<random>-<name>.<ext>
 //
 // The Next.js app hands the browser a short-lived upload ticket (HMAC-signed
 // with MEDIA_UPLOAD_SECRET) that fixes the district/station folder and the
@@ -30,8 +30,8 @@ const env = (name, fallback) => {
     return v;
 };
 
-const PORT = Number(env("PORT", "4100"));
-const HOST = env("HOST", "127.0.0.1");
+const PORT = Number(env("MEDIA_PORT", env("PORT", "4100")));
+const HOST = env("MEDIA_HOST", env("HOST", "127.0.0.1"));
 const MEDIA_ROOT = resolve(env("MEDIA_ROOT"));
 const PUBLIC_BASE_URL = env("PUBLIC_BASE_URL").replace(/\/+$/, "");
 const SECRET = env("MEDIA_UPLOAD_SECRET");
@@ -94,10 +94,11 @@ const verifyTicket = (ticket) => {
         return null;
     }
     if (!payload || typeof payload.exp !== "number" || payload.exp * 1000 < Date.now()) return null;
-    if (!ALLOWED[payload.k]) return null;
+    if (payload.k !== "photos" && payload.k !== "documents") return null;
     // Folder names come from the app, but are re-checked so a ticket can never escape MEDIA_ROOT.
     const folderOk = (s) => typeof s === "string" && /^[a-z0-9][a-z0-9_-]{0,80}$/.test(s);
     if (!folderOk(payload.d) || !folderOk(payload.p)) return null;
+    if (payload.t !== undefined && !folderOk(payload.t)) return null;
     return payload;
 };
 
@@ -182,15 +183,17 @@ const handleUpload = async (req, res, cors) => {
     }
 
     const now = new Date();
-    const relDir = [ticket.d, ticket.p, ticket.k, String(now.getFullYear()), String(now.getMonth() + 1).padStart(2, "0")].join("/");
+    const districtPath = ticket.t ? [ticket.t, ticket.d] : [ticket.d];
+    const stationPath = [...districtPath, ticket.p];
+    const relDir = [...stationPath, ticket.k, String(now.getFullYear()), String(now.getMonth() + 1).padStart(2, "0")].join("/");
     const fileName = `${b64url(randomBytes(12))}-${safeBaseName(file.name)}.${ext}`;
     const absDir = join(MEDIA_ROOT, ...relDir.split("/"));
     await mkdir(absDir, { recursive: true, mode: 0o755 });
     await writeFile(join(absDir, fileName), bytes, { mode: 0o644, flag: "wx" });
 
     // Human-readable names next to the slug folders (for browsing on the server).
-    await writeInfo(join(MEDIA_ROOT, ticket.d), { district: ticket.dn });
-    await writeInfo(join(MEDIA_ROOT, ticket.d, ticket.p), { district: ticket.dn, policeStation: ticket.pn });
+    await writeInfo(join(MEDIA_ROOT, ...districtPath), { district: ticket.dn });
+    await writeInfo(join(MEDIA_ROOT, ...stationPath), { district: ticket.dn, policeStation: ticket.pn });
 
     const path = `${relDir}/${fileName}`;
     console.log(`${now.toISOString()} saved ${path} (${bytes.length} bytes) by ${ticket.u || "?"}`);

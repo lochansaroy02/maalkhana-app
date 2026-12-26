@@ -4,6 +4,8 @@ export type MediaKind = "photos" | "documents";
 
 /** Ticket payload the media server checks (keep in sync with media-server/server.mjs). */
 export interface MediaTicketPayload {
+    /** database tenant folder, when serving multiple district databases */
+    t?: string;
     /** district folder */
     d: string;
     /** police-station folder */

@@ -104,6 +104,11 @@ subsequent database request.
    the site. Sign in on each hostname with an account in the corresponding
    database and verify that its dashboard shows that district's records.
 
+### Media uploads
+
+Use the [media server deployment guide](media-server/DEPLOY.md) to save
+photos and documents by police station on the same VPS.
+
 ### Private district admin setup
 
 Set `ADMIN_PANEL_SECRET` in `.env.local` or the server environment to a long

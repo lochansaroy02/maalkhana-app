@@ -1,5 +1,63 @@
 # Media server — deployment checklist (same VPS as the app)
 
+## Use the existing district domains and the app's .env
+
+This setup uses the existing Nginx site and a second PM2 process. The browser
+uploads to `/media/upload` on its current district domain. Nginx serves the
+returned file URLs from one stable HTTPS hostname. Choose the hostname before
+deploying because the app saves the full URL with the record.
+
+1. Deploy the app checkout, including `media-server/`, and add these settings
+   to the app's root `.env`. Generate the shared secret with
+   `openssl rand -hex 32`. Use a hostname whose HTTPS site includes the
+   media snippet below.
+
+   ```dotenv
+   MEDIA_SERVER_URL=/media
+   MEDIA_UPLOAD_SECRET=replace_with_the_generated_secret
+   MEDIA_HOST=127.0.0.1
+   MEDIA_PORT=4100
+   MEDIA_ROOT=/var/www/maalkhana-media
+   PUBLIC_BASE_URL=https://policetech.in/media/files
+   MAX_UPLOAD_MB=20
+   SERVE_FILES=0
+   ```
+
+2. Run these commands from the app directory as the account that manages
+   the PM2 app. The media process uses the app's `.env` when
+   `media-server/.env` is absent.
+
+   ```bash
+   sudo install -d -m 755 -o "$(id -un)" -g "$(id -gn)" /var/www/maalkhana-media
+   pm2 startOrRestart media-server/ecosystem.config.cjs
+   pm2 save
+   curl -fsS http://127.0.0.1:4100/health
+   ```
+
+3. Copy [the media snippet](deploy/nginx-app-media.conf) into Nginx's snippets
+   directory. Add the following line inside the HTTPS `server { }` block
+   for the app. Include it in every app HTTPS block if they are separate.
+   The snippet assumes the storage path and port shown above.
+
+   ```nginx
+   include /etc/nginx/snippets/maalkhana-media.conf;
+   ```
+
+   ```bash
+   sudo install -D -m 644 media-server/deploy/nginx-app-media.conf /etc/nginx/snippets/maalkhana-media.conf
+   sudo nginx -t && sudo systemctl reload nginx
+   pnpm build
+   pm2 restart YOUR_NEXTJS_PROCESS
+   ```
+
+4. Sign in as a police station, upload a photo or document through an entry
+   form, then open it from the saved entry. On the VPS, files for a mapped
+   database are under `MEDIA_ROOT/<tenant>/<district>/<station>/<photos|documents>/<year>/<month>/`.
+   Back up `MEDIA_ROOT` alongside the databases. Anyone with a file URL can
+   open it.
+
+## Use a dedicated media hostname
+
 This puts the Maalkhana media server on the VPS that already runs the Next.js app.
 After this, every photo and document uploaded in the app is saved on the VPS like this:
 

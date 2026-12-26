@@ -1,11 +1,16 @@
 // pm2 start ecosystem.config.cjs && pm2 save
+const { existsSync } = require("node:fs");
+const { join } = require("node:path");
+
+const envFile = existsSync(join(__dirname, ".env")) ? ".env" : "../.env";
+
 module.exports = {
     apps: [
         {
             name: "maalkhana-media",
             script: "server.mjs",
             cwd: __dirname,
-            node_args: "--env-file=.env",
+            node_args: `--env-file=${envFile}`,
             instances: 1,
             autorestart: true,
             max_memory_restart: "300M",
