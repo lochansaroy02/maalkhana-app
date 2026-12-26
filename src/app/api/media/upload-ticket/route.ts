@@ -14,13 +14,12 @@ import { databaseEnvForHost } from "../../../../../dbMap";
  *   - police station users: always their own station
  *   - district / ASP users: the station picked in the header (must be in
  *     their district), otherwise the district office folder
- * 503 { configured: false } when the media server is not set up (the client
- * then falls back to ImageKit).
+ * Returns 503 when the app's media server settings are missing.
  */
 export const POST = async (req: NextRequest) => {
     const config = mediaConfig();
     if (!config) {
-        return NextResponse.json({ success: false, configured: false, error: "Media server is not configured" }, { status: 503 });
+        return NextResponse.json({ success: false, error: "Media server is not configured" }, { status: 503 });
     }
 
     const session = requireSession(req);

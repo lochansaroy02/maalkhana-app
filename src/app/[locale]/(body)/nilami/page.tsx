@@ -7,7 +7,6 @@ import DropDown from '@/components/ui/DropDown';
 import { useAuthStore } from '@/store/authStore';
 import { useNilamiStore } from '@/store/nilamiStore';
 import { uploadFile } from '@/utils/media';
-// ImageKit Upload Utility
 import axios from 'axios';
 import { useTranslations } from 'next-intl';
 import { useRef, useState } from 'react';
@@ -58,8 +57,6 @@ const NilamiPage = () => {
 
     const photoRef = useRef<HTMLInputElement>(null);
     const documentRef = useRef<HTMLInputElement>(null);
-
-    // --- ImageKit Upload Helper ---
 
     const handleInputChange = (field: keyof NilamiFormData, value: string) => {
         setFormData(prev => ({ ...prev, [field]: value }));
@@ -242,7 +239,6 @@ const NilamiPage = () => {
 
                             <DatePicker label={t('labels.nilamiDate')} date={nilamiDate} setDate={setNilamiDate} />
 
-                            {/* ImageKit File Inputs */}
                             <div className='flex flex-col gap-2'>
                                 <label className='text-blue-100'>{t('labels.uploadPhoto')}</label>
                                 <input ref={photoRef} type='file' accept="image/*" className='w-full text-blue-100 rounded-xl glass-effect px-2 py-1' />

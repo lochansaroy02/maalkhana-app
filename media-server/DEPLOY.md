@@ -79,6 +79,10 @@ pm2 restart YOUR_NEXTJS_PROCESS
 ```
 
 Replace `YOUR_NEXTJS_PROCESS` with the name shown by `pm2 list`.
+New uploads require the media server. You can remove the old `IMAGEKIT_*`
+settings from the production app's `.env`. Previously saved links use their
+original URLs.
+
 Sign in from a district domain, upload a photo or document, and open it from
 the saved record. Its URL should start with `https://media.policetech.in/files/`.
 If the browser reports a CORS error, check that the district's exact HTTPS

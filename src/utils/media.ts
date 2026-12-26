@@ -1,13 +1,10 @@
 import { useAuthStore } from "@/store/authStore";
 import { useDistrictStore } from "@/store/districtStore";
-import { uploadToImageKit } from "./imagekit";
 
 export type MediaKind = "photos" | "documents";
 
 /**
- * Which folder a file goes to. Callers pass their old ImageKit sub-folder
- * ("photo", "doc", "movement-docs", "malkhana-entry"…); anything named "doc"
- * or that is not an image goes to documents.
+ * A document hint also covers image files uploaded as scans.
  */
 const kindFor = (file: File, hint: string): MediaKind => {
     if (/doc/i.test(hint)) return "documents";
@@ -16,11 +13,8 @@ const kindFor = (file: File, hint: string): MediaKind => {
 
 /**
  * Uploads a photo or document to the media server, into
- *   <district>/<police-station>/<photos|documents>/<yyyy>/<mm>/
- * and returns its public (CDN) URL.
- *
- * While the media server is not configured (MEDIA_SERVER_URL /
- * MEDIA_UPLOAD_SECRET missing), uploads keep going to ImageKit as before.
+ *   [tenant/]<district>/<police-station>/<photos|documents>/<yyyy>/<mm>/
+ * and returns its file URL.
  */
 export const uploadFile = async (file: File, hint: string): Promise<string> => {
     const kind = kindFor(file, hint);
@@ -35,9 +29,6 @@ export const uploadFile = async (file: File, hint: string): Promise<string> => {
     });
     const ticket = await ticketRes.json().catch(() => ({}));
 
-    if (ticketRes.status === 503 && ticket?.configured === false) {
-        return uploadToImageKit(file, hint);
-    }
     if (!ticketRes.ok || !ticket?.success) {
         throw new Error(ticket?.error || "Upload failed");
     }
