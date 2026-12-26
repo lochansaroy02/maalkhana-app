@@ -44,12 +44,17 @@ Use the same Linux account that runs the app. Node 20.6 or newer is required.
 ```bash
 sudo install -d -m 755 -o "$(id -un)" -g "$(id -gn)" /var/www/maalkhana-media
 pm2 startOrRestart media-server/ecosystem.config.cjs
-pm2 save
-curl -fsS http://127.0.0.1:4100/health
+curl --retry 5 --retry-connrefused --retry-delay 1 -fsS http://127.0.0.1:4100/health && pm2 save
 ```
 
 The health check should return `{"ok":true,"root":true}`. The media process
 listens on the VPS loopback interface. Nginx handles public connections.
+
+If an existing `maalkhana-media` process is in cluster mode, recreate its PM2
+entry once using `pm2 delete maalkhana-media` followed by
+`pm2 start media-server/ecosystem.config.cjs`. Run the health check again
+before saving. If startup still fails, inspect
+`pm2 logs maalkhana-media --lines 40 --nostream`.
 
 ## 4. Enable Nginx and HTTPS
 
